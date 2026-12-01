@@ -359,7 +359,7 @@ function removeFromCart(id,size=""){
 }
 window.qty = qty;
 window.removeFromCart = removeFromCart;
-function openCart(){ document.getElementById("cart").classList.add("open"); document.getElementById("shade").classList.add("open"); renderCart(); }
+function openCart(){ document.getElementById("cart").classList.add("open"); document.getElementById("shade").classList.add("open"); showCheckoutStep(false); renderCart(); }
 function closeCart(){ document.getElementById("cart").classList.remove("open"); document.getElementById("shade").classList.remove("open"); }
 function renderCart(){
   const el=document.getElementById("cartItems"); if(!el)return;
@@ -370,8 +370,27 @@ function renderCart(){
   const total=cart.reduce((s,i)=>{const p=products.find(x=>String(x.id)===String(i.id));return p?s+p.price*i.qty:s},0);
   document.getElementById("total").textContent=money(total); document.getElementById("count").textContent=cart.reduce((s,i)=>s+i.qty,0); saveCart();
 }
+function showCheckoutStep(show){
+  const items=document.getElementById("cartItems");
+  const start=document.getElementById("checkoutStart");
+  const panel=document.getElementById("checkoutPanel");
+  const title=document.getElementById("cartTitle");
+  const foot=document.getElementById("cartFootnote");
+  if(!items||!start||!panel)return;
+  items.classList.toggle("hidden",show);
+  start.classList.toggle("hidden",show);
+  panel.classList.toggle("hidden",!show);
+  if(title)title.textContent=show?"Finalizar compra":"Carrito";
+  if(foot)foot.classList.toggle("hidden",show);
+}
+function openCheckout(){
+  if(!cart.length)return alert("Agrega productos al carrito.");
+  showCheckoutStep(true);
+}
 async function sendOrder(){
   if(!cart.length)return alert("Agrega productos al carrito.");
+  const payment=document.querySelector('input[name="paymentMethod"]:checked')?.value||"";
+  if(!payment)return alert("Selecciona un método de pago.");
   if(cart.some(i=>sizesForProduct(products.find(p=>String(p.id)===String(i.id))).length)){
     if(!await refreshSizeInventory()) return alert("No pudimos comprobar las existencias actuales. No se envió el pedido; intenta de nuevo.");
   }
@@ -386,7 +405,9 @@ async function sendOrder(){
     msg+=`• ${p.name}${i.size?` — Talla ${i.size}`:""} x${i.qty} — ${money(p.price*i.qty)}\n`;
     msg+=`📸 Foto del producto: https://jstrendyshop.com/f.html?id=${encodeURIComponent(p.id)}\n`;
   });
-  msg+=`\nTotal: ${money(total)}\n\n¿Me confirman disponibilidad?`;
+  msg+=`\nSubtotal: ${money(total)}\nTotal: ${money(total)}\n\nMÉTODO DE PAGO: ${payment}`;
+  if(payment==="Transferencia bancaria")msg+="\nSolicito que me compartan los datos para realizar la transferencia.";
+  msg+="\n\nMe comunico para confirmar disponibilidad y coordinar directamente los detalles de entrega. ¡Gracias!";
   const wa=localStorage.getItem("jsWhatsApp")||"526624262742";
   window.open("https://wa.me/"+wa+"?text="+encodeURIComponent(msg),"_blank");
 }
@@ -900,6 +921,8 @@ async function startStore(){
   document.getElementById("favoritesClose")?.addEventListener("click",closeFavorites);
   document.getElementById("close").onclick=closeCart;
   document.getElementById("shade").onclick=()=>{ closeCart(); closeFavorites(); };
+  document.getElementById("checkoutStart")?.addEventListener("click",openCheckout);
+  document.getElementById("checkoutBack")?.addEventListener("click",()=>showCheckoutStep(false));
   document.getElementById("send").onclick=sendOrder;
   document.getElementById("detailClose").onclick=closeDetail;
   document.getElementById("detailModal").addEventListener("click",e=>{if(e.target.id==="detailModal")closeDetail();});
