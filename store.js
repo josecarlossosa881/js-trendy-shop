@@ -359,7 +359,7 @@ function removeFromCart(id,size=""){
 }
 window.qty = qty;
 window.removeFromCart = removeFromCart;
-function openCart(){ document.getElementById("cart").classList.add("open"); document.getElementById("shade").classList.add("open"); showCheckoutStep(false); renderCart(); }
+function openCart(){ document.getElementById("cart").classList.add("open"); document.getElementById("shade").classList.add("open"); showCheckoutStep(1); renderCart(); }
 function closeCart(){ document.getElementById("cart").classList.remove("open"); document.getElementById("shade").classList.remove("open"); }
 function renderCart(){
   const el=document.getElementById("cartItems"); if(!el)return;
@@ -370,22 +370,41 @@ function renderCart(){
   const total=cart.reduce((s,i)=>{const p=products.find(x=>String(x.id)===String(i.id));return p?s+p.price*i.qty:s},0);
   document.getElementById("total").textContent=money(total); document.getElementById("count").textContent=cart.reduce((s,i)=>s+i.qty,0); saveCart();
 }
-function showCheckoutStep(show){
-  const items=document.getElementById("cartItems");
-  const start=document.getElementById("checkoutStart");
+function showCheckoutStep(step){
+  const cartStep=document.getElementById("cartStep");
   const panel=document.getElementById("checkoutPanel");
   const title=document.getElementById("cartTitle");
   const foot=document.getElementById("cartFootnote");
-  if(!items||!start||!panel)return;
-  items.classList.toggle("hidden",show);
-  start.classList.toggle("hidden",show);
-  panel.classList.toggle("hidden",!show);
-  if(title)title.textContent=show?"Finalizar compra":"Carrito";
-  if(foot)foot.classList.toggle("hidden",show);
+  const payment=document.getElementById("paymentStep");
+  const confirm=document.getElementById("confirmStep");
+  if(!cartStep||!panel)return;
+  const n=Number(step)||1;
+  cartStep.classList.toggle("hidden",n!==1);
+  panel.classList.toggle("hidden",n===1);
+  payment?.classList.toggle("hidden",n!==2);
+  confirm?.classList.toggle("hidden",n!==3);
+  if(title)title.textContent=n===1?"Carrito":n===2?"Método de pago":"Confirmación";
+  if(foot)foot.classList.toggle("hidden",n!==1);
+  document.querySelectorAll(".checkout-stepper .step-node").forEach(node=>{
+    const k=Number(node.dataset.step);
+    node.classList.toggle("active",k<=n);
+    node.classList.toggle("current",k===n);
+  });
+  panel.scrollTop=0;
 }
 function openCheckout(){
   if(!cart.length)return alert("Agrega productos al carrito.");
-  showCheckoutStep(true);
+  showCheckoutStep(2);
+}
+function showConfirmation(){
+  const payment=document.querySelector('input[name="paymentMethod"]:checked')?.value||"";
+  if(!payment)return alert("Selecciona un método de pago.");
+  const summary=document.getElementById("confirmSummary");
+  if(!summary)return;
+  let total=0;
+  const rows=cart.map(i=>{const p=products.find(x=>String(x.id)===String(i.id));if(!p)return "";const line=p.price*i.qty;total+=line;return `<div class="confirm-line"><span>${esc(p.name)}${i.size?` · Talla ${esc(i.size)}`:""} × ${i.qty}</span><b>${money(line)}</b></div>`;}).join("");
+  summary.innerHTML=`${rows}<div class="confirm-total"><span>Total</span><b>${money(total)}</b></div><div class="confirm-method"><span>Método de pago</span><b>${esc(payment.replace(" al recibir (terminal bancaria)"," · terminal al recibir"))}</b></div>`;
+  showCheckoutStep(3);
 }
 async function sendOrder(){
   if(!cart.length)return alert("Agrega productos al carrito.");
@@ -922,7 +941,9 @@ async function startStore(){
   document.getElementById("close").onclick=closeCart;
   document.getElementById("shade").onclick=()=>{ closeCart(); closeFavorites(); };
   document.getElementById("checkoutStart")?.addEventListener("click",openCheckout);
-  document.getElementById("checkoutBack")?.addEventListener("click",()=>showCheckoutStep(false));
+  document.getElementById("paymentBack")?.addEventListener("click",()=>showCheckoutStep(1));
+  document.getElementById("paymentContinue")?.addEventListener("click",showConfirmation);
+  document.getElementById("confirmBack")?.addEventListener("click",()=>showCheckoutStep(2));
   document.getElementById("send").onclick=sendOrder;
   document.getElementById("detailClose").onclick=closeDetail;
   document.getElementById("detailModal").addEventListener("click",e=>{if(e.target.id==="detailModal")closeDetail();});
