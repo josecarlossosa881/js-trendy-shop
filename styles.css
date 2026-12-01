@@ -2742,3 +2742,39 @@ body.detail-scroll-locked > .nav { visibility: hidden !important; pointer-events
  .product-image-viewer-nav.prev{left:8px}
  .product-image-viewer-nav.next{right:8px}
 }
+
+/* ===== CHECKOUT JS TRENDY SHOP: conserva la identidad visual existente ===== */
+#cart .checkout-panel{flex:1;min-height:0;overflow-y:auto;padding:17px 2px 8px;scrollbar-width:thin}
+#cart .checkout-step{display:flex;align-items:center;gap:9px;margin:0 0 20px;color:#8a867e;font-size:11px;font-weight:700}
+#cart .checkout-step i{height:1px;flex:1;background:#e7e1d5}
+#cart .checkout-step b{color:#8a6b20}
+#cart .checkout-kicker{margin:0 0 5px!important;text-align:left!important;color:#a1843b!important;font-size:10px!important;font-weight:800;letter-spacing:1.5px}
+#cart .checkout-panel h3{margin:0;color:#20201e;font-size:25px;line-height:1.2}
+#cart .checkout-intro{margin:7px 0 15px;color:#77736b;font-size:13px;line-height:1.45}
+#cart .payment-options{display:grid;gap:9px;margin:0 0 19px}
+#cart .payment-option{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid #e6e2da;border-radius:12px;background:#fff;cursor:pointer;transition:border-color .18s,background .18s,box-shadow .18s}
+#cart .payment-option:has(input:checked){border-color:#b99a42;background:#fcfaf4;box-shadow:0 0 0 2px #b99a421c}
+#cart .payment-option input{width:18px;height:18px;flex:0 0 18px;margin:0;accent-color:#a7832e}
+#cart .payment-symbol{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:10px;background:#f7f1e2;color:#927321;font-size:22px;font-weight:800}
+#cart .payment-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+#cart .payment-copy b{color:#242321;font-size:14px}
+#cart .payment-copy small{margin:0!important;text-align:left!important;color:#77736b!important;font-size:11px!important;line-height:1.35}
+#cart .checkout-fields{display:grid;gap:12px;margin:0 0 14px}
+#cart .checkout-fields label{display:grid;gap:6px;color:#383630;font-size:12px;font-weight:700}
+#cart .checkout-fields label small{display:inline!important;margin:0!important;text-align:left!important;color:#8a867e!important;font-size:10px!important;font-weight:400}
+#cart .checkout-fields input,#cart .checkout-fields textarea{width:100%;min-width:0;padding:11px 12px;border:1px solid #ded9cf;border-radius:8px;background:#fff;color:#222;font:inherit;font-size:13px;outline:none}
+#cart .checkout-fields input:focus,#cart .checkout-fields textarea:focus{border-color:#b99a42;box-shadow:0 0 0 3px #b99a421c}
+#cart .checkout-fields textarea{resize:vertical;min-height:58px}
+#cart .checkout-note{margin:8px 0 13px!important;padding:11px 12px;border-radius:9px;background:#f7f5f0;color:#6e6a61;font-size:11px!important;line-height:1.45;text-align:left!important}
+#cart #send{background:#b99a42;color:#171613;border:1px solid #a88935;border-radius:8px;font-weight:800;min-height:48px}
+#cart #send:hover{background:#a88935}
+#cart .checkout-back{display:block;width:100%;margin:9px 0 0;padding:10px;border:0;background:transparent;color:#6d5b2c;font-size:12px;font-weight:700;cursor:pointer}
+#cart #checkoutStart{background:#181818;color:#f3d77e;border:1px solid #181818;border-radius:7px;min-height:48px}
+#cart #checkoutStart:hover{background:#302a1b}
+#cart .cart-head h2{font-size:30px}
+@media(max-width:500px){
+ #cart .checkout-panel{padding-top:13px}
+ #cart .checkout-panel h3{font-size:23px}
+ #cart .payment-option{padding:11px;gap:9px}
+ #cart .payment-symbol{width:34px;height:34px;flex-basis:34px;font-size:20px}
+}
