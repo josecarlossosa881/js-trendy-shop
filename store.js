@@ -629,7 +629,7 @@ async function openDetail(id){
     const counter=document.getElementById("detailImageCounter");if(counter)counter.textContent=String(activeDetailImage+1);
   }
   detailThumbs.forEach(thumb=>thumb.addEventListener("click",()=>selectDetailImage(Number(thumb.dataset.detailImageIndex)||0)));
-  if(detailImageButton) detailImageButton.addEventListener("click",()=>openProductImage(detailImages[activeDetailImage]||p.image,p.name));
+  if(detailImageButton) detailImageButton.addEventListener("click",()=>openProductImage(detailImages,p.name,activeDetailImage));
   // En móvil la descripción se muestra bajo demanda; en escritorio permanece visible.
   const descriptionToggle=document.getElementById("detailDescriptionToggle");
   const descriptionText=document.getElementById("detailDescription");
@@ -690,20 +690,76 @@ async function addFromDetail(){
   await add(p.id,detailSelectedSize,detailQuantity,true);
 }
 
-function openProductImage(src,name){
-  if(!src)return;
+function openProductImage(images,name,startIndex=0){
+  const gallery=(Array.isArray(images)?images:[images]).filter(Boolean);
+  if(!gallery.length)return;
   let viewer=document.getElementById("productImageViewer");
   if(!viewer){
     viewer=document.createElement("div");
     viewer.id="productImageViewer";
     viewer.className="product-image-viewer hidden";
-    viewer.innerHTML='<button type="button" class="product-image-viewer-close" aria-label="Cerrar imagen">×</button><img alt="">';
+    viewer.innerHTML='<button type="button" class="product-image-viewer-close" aria-label="Cerrar imagen">×</button><button type="button" class="product-image-viewer-nav prev" aria-label="Foto anterior">‹</button><img class="product-image-viewer-photo" alt=""><button type="button" class="product-image-viewer-nav next" aria-label="Foto siguiente">›</button><div class="product-image-viewer-count" aria-live="polite"></div>';
     document.body.appendChild(viewer);
-    viewer.addEventListener("click",event=>{if(event.target===viewer||event.target.closest(".product-image-viewer-close"))viewer.classList.add("hidden");});
-    document.addEventListener("keydown",event=>{if(event.key==="Escape")viewer.classList.add("hidden");});
+    viewer.addEventListener("click",event=>{
+      if(event.target===viewer||event.target.closest(".product-image-viewer-close"))viewer.classList.add("hidden");
+    });
+    viewer.querySelector(".prev").addEventListener("click",()=>changeViewerImage(-1));
+    viewer.querySelector(".next").addEventListener("click",()=>changeViewerImage(1));
+    document.addEventListener("keydown",event=>{
+      const active=document.getElementById("productImageViewer");
+      if(!active||active.classList.contains("hidden"))return;
+      if(event.key==="Escape")active.classList.add("hidden");
+      else if(event.key==="ArrowLeft")changeViewerImage(-1);
+      else if(event.key==="ArrowRight")changeViewerImage(1);
+    });
+    // Deslizamiento natural con dedo en celular/tablet y pantallas táctiles
+    // de laptop. También permite arrastrar con mouse en equipos de escritorio.
+    let swipeStartX=null,swipeStartY=null,swipePointerId=null;
+    viewer.addEventListener("pointerdown",event=>{
+      if(event.pointerType==="mouse" && event.button!==0)return;
+      if(event.target.closest("button"))return;
+      swipeStartX=event.clientX;
+      swipeStartY=event.clientY;
+      swipePointerId=event.pointerId;
+    },{passive:true});
+    viewer.addEventListener("pointerup",event=>{
+      if(swipeStartX===null || event.pointerId!==swipePointerId)return;
+      const dx=event.clientX-swipeStartX;
+      const dy=event.clientY-swipeStartY;
+      swipeStartX=null;swipeStartY=null;swipePointerId=null;
+      if(Math.abs(dx)>42 && Math.abs(dx)>Math.abs(dy)*1.2){
+        changeViewerImage(dx<0?1:-1);
+      }
+    },{passive:true});
+    const resetViewerSwipe=()=>{swipeStartX=null;swipeStartY=null;swipePointerId=null;};
+    viewer.addEventListener("pointercancel",resetViewerSwipe,{passive:true});
+    viewer.addEventListener("lostpointercapture",resetViewerSwipe,{passive:true});
   }
-  const img=viewer.querySelector("img");img.src=src;img.alt=name||"Imagen completa del producto";
+  window.productViewerGallery=gallery;
+  window.productViewerIndex=Math.max(0,Math.min(gallery.length-1,Number(startIndex)||0));
+  window.productViewerName=name||"Imagen del producto";
+  updateProductImageViewer();
   viewer.classList.remove("hidden");
+}
+function changeViewerImage(direction){
+  const gallery=window.productViewerGallery||[];
+  if(gallery.length<2)return;
+  window.productViewerIndex=(window.productViewerIndex+direction+gallery.length)%gallery.length;
+  updateProductImageViewer();
+}
+function updateProductImageViewer(){
+  const viewer=document.getElementById("productImageViewer");
+  const gallery=window.productViewerGallery||[];
+  if(!viewer||!gallery.length)return;
+  const index=window.productViewerIndex||0;
+  const img=viewer.querySelector(".product-image-viewer-photo");
+  img.src=gallery[index];
+  img.alt=`${window.productViewerName||"Imagen del producto"} - foto ${index+1}`;
+  const counter=viewer.querySelector(".product-image-viewer-count");
+  counter.textContent=`${index+1} de ${gallery.length} fotos`;
+  viewer.querySelector(".prev").hidden=gallery.length<2;
+  viewer.querySelector(".next").hidden=gallery.length<2;
+  counter.hidden=gallery.length<2;
 }
 function closeDetail(){
   document.getElementById("detailModal").classList.add("hidden");
