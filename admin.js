@@ -902,7 +902,7 @@ async function archiveProductSize(sizeRowId, productId){
   try{
     const {data:row,error:rowError}=await supabaseClient.from("inventario_tallas").select("id,producto_id,talla,stock,vendidas").eq("id",sizeRowId).single();
     if(rowError) throw rowError;
-    const {data:product,error:productError}=await supabaseClient.from("productos").select("id,nombre,talla,stock").eq("id",productId).single();
+    const {data:product,error:productError}=await supabaseClient.from("productos").select("id,nombre,marca,categoria,modelo,descripcion,imagen,imagenes,talla,stock").eq("id",productId).single();
     if(productError) throw productError;
     if(String(row.producto_id)!==String(product.id)) throw new Error("La talla seleccionada no corresponde a este producto.");
     const sizes=String(product.talla||"").split(/[,/|]+/).map(x=>x.trim()).filter(Boolean);
@@ -910,7 +910,13 @@ async function archiveProductSize(sizeRowId, productId){
     if(remaining.length===sizes.length) throw new Error("No se encontró esa talla en el producto. Actualiza el inventario y vuelve a intentarlo.");
     if(!confirm(`¿Archivar únicamente la talla ${row.talla} de “${product.nombre}”?\n\nEsta talla dejará de mostrarse en el catálogo. Las demás tallas y sus existencias no cambiarán.`)) return;
     // Guardar primero una copia recuperable de la talla antes de quitarla del catálogo.
-    const {error:saveError}=await supabaseClient.from("tallas_archivadas").insert({producto_id:String(productId),producto_nombre:product.nombre||"Producto",talla:String(row.talla),stock:Number(row.stock)||0,vendidas:Number(row.vendidas)||0});
+    const {error:saveError}=await supabaseClient.from("tallas_archivadas").insert({
+      producto_id:String(productId), producto_nombre:product.nombre||"Producto",
+      producto_imagen:product.imagen||"", producto_imagenes:Array.isArray(product.imagenes)?product.imagenes:[],
+      producto_marca:product.marca||"", producto_categoria:product.categoria||"",
+      producto_modelo:product.modelo||"", producto_descripcion:product.descripcion||"",
+      talla:String(row.talla), stock:Number(row.stock)||0, vendidas:Number(row.vendidas)||0
+    });
     if(saveError) throw new Error("No se pudo guardar la talla en Archivados. Ejecuta primero el SQL incluido. Detalle: "+saveError.message);
     const {error:updateError}=await supabaseClient.from("productos").update({talla:remaining.join(", ")}).eq("id",productId);
     if(updateError){
@@ -1002,19 +1008,25 @@ async function renderArchived(){
     if(sizeError) throw new Error("No se pudieron consultar las tallas archivadas. Ejecuta el SQL incluido. "+sizeError.message);
     const allProducts=products||[];
     const productById=new Map(allProducts.map(p=>[String(p.id),p]));
-    const archivedProducts=allProducts.filter(p=>p.activo===false).filter(p=>[p.nombre,p.marca,p.categoria,p.modelo,p.talla].join(" ").toLowerCase().includes(query)).map(p=>inventoryProductMarkup(p,true)).join("");
+    const archivedProducts=allProducts.filter(p=>p.activo===false)
+      .filter(p=>[p.nombre,p.marca,p.categoria,p.modelo,p.talla].join(" ").toLowerCase().includes(query))
+      .map(p=>inventoryProductMarkup(uiProduct(p),true)).join("");
     const archivedSizes=(sizes||[]).filter(r=>{
       const p=productById.get(String(r.producto_id));
-      return [r.producto_nombre,r.talla,p?.marca,p?.categoria,p?.modelo].join(" ").toLowerCase().includes(query);
+      return [r.producto_nombre,r.producto_marca,r.producto_categoria,r.producto_modelo,r.talla,p?.marca,p?.categoria,p?.modelo].join(" ").toLowerCase().includes(query);
     }).map(r=>{
       const p=productById.get(String(r.producto_id))||{};
       const name=r.producto_nombre||p.nombre||"Producto";
-      const photo=p.imagen
-        ? `<img src="${p.imagen}" alt="${name}" loading="lazy" style="width:52px;height:52px;object-fit:contain;background:#fff;border:1px solid #e5e5e5;border-radius:6px;flex:0 0 52px" onerror="this.style.display='none'">`
+      const image=r.producto_imagen||p.imagen||"";
+      const brand=r.producto_marca||p.marca||"";
+      const category=r.producto_categoria||p.categoria||"";
+      const model=r.producto_modelo||p.modelo||"";
+      const photo=image
+        ? `<img src="${image}" alt="${name}" loading="lazy" style="width:52px;height:52px;object-fit:contain;background:#fff;border:1px solid #e5e5e5;border-radius:6px;flex:0 0 52px" onerror="this.style.display='none'">`
         : `<div style="width:52px;height:52px;flex:0 0 52px;border:1px solid #e5e5e5;border-radius:6px;display:grid;place-items:center;color:#888;font-size:10px;text-align:center">Sin foto</div>`;
       return `<div class="admin-item admin-product-card" style="display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #ddd;border-radius:10px;margin:8px 0;flex-wrap:wrap">
         ${photo}
-        <div class="grow" style="min-width:160px;flex:1"><b>${name}</b><br><small>${[p.marca,p.categoria,p.modelo].filter(Boolean).join(" · ")}</small><br><small>Talla: <b>${r.talla}</b> · Stock guardado: ${Number(r.stock)||0} · Vendidas: ${Number(r.vendidas)||0}</small><br><small>Archivado: ${r.archivada_en?new Date(r.archivada_en).toLocaleString("es-MX"):""}</small></div>
+        <div class="grow" style="min-width:160px;flex:1"><b>${name}</b><br><small>${[brand||p.marca,category||p.categoria,model||p.modelo].filter(Boolean).join(" · ")}</small><br><small>Talla: <b>${r.talla}</b> · Stock guardado: ${Number(r.stock)||0} · Vendidas: ${Number(r.vendidas)||0}</small><br><small>Archivado: ${r.archivada_en?new Date(r.archivada_en).toLocaleString("es-MX"):""}</small></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="restoreArchivedSize(${r.id})">Recuperar</button><button class="danger" onclick="permanentlyDeleteArchivedSize(${r.id})">Eliminar</button></div>
       </div>`;
     }).join("");
